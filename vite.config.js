@@ -10,4 +10,8 @@ export default defineConfig({
     setupFiles: "./src/setupTests.js",
     clearMocks: true,
   },
+  server: {
+    host: true,
+    port: 5173
+  }
 })

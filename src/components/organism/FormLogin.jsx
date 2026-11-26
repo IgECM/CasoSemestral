@@ -1,60 +1,90 @@
 import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import Boton from "../atoms/Boton";
 import CampoFormulario from "../molecules/CampoFormulario";
-import { useNavigate } from 'react-router-dom';
+import { useAuth } from "../../hooks/useAuth";
+import { mensajeError } from "../../utils/errores";
+
+const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function FormLogin() {
   const [esRegistro, setEsRegistro] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
-  const [mensaje, setMensaje] = useState("");
+  const [mensaje, setMensaje] = useState({ tipo: "", texto: "" });
+  const [enviando, setEnviando] = useState(false);
 
   const navigate = useNavigate();
+  const ubicacion = useLocation();
+  const { iniciarSesion, registrarUsuario } = useAuth();
+
+  // Si el usuario venía de una ruta protegida, vuelve a ella después de iniciar sesión.
+  const destino = ubicacion?.state?.desde || "/perfil";
+
+  function mostrarError(texto) {
+    setMensaje({ tipo: "danger", texto });
+  }
 
   function cambiarModo() {
     setEsRegistro(!esRegistro);
-    setMensaje("");
+    setMensaje({ tipo: "", texto: "" });
   }
 
-  function guardarEmail(e) {
-    setEmail(e.target.value);
-  }
-
-  function guardarPassword(e) {
-    setPassword(e.target.value);
-  }
-
-  function guardarNombre(e) {
-    setNombre(e.target.value);
-  }
-
-  function manejarEnvio(e) {
+  async function manejarEnvio(e) {
     e.preventDefault();
 
-    if (email === "") {
-      setMensaje("Escribe tu correo:");
+    if (email.trim() === "") {
+      mostrarError("Escribe tu correo:");
+      return;
+    }
+
+    if (!REGEX_CORREO.test(email.trim())) {
+      mostrarError("El correo no tiene un formato válido");
       return;
     }
 
     if (password === "") {
-      setMensaje("Escribe tu contraseña:");
+      mostrarError("Escribe tu contraseña:");
       return;
     }
 
-    if (esRegistro === true) {
-      if (nombre === "") {
-        setMensaje("Escribe tu nombre:");
+    if (esRegistro) {
+      if (nombre.trim() === "") {
+        mostrarError("Escribe tu nombre:");
         return;
       }
+      if (password.length < 6) {
+        mostrarError("La contraseña debe tener al menos 6 caracteres");
+        return;
+      }
+    }
 
-      setMensaje("Usuario registrado correctamente");
-      setEsRegistro(false);
-    } else {
-      setMensaje("Has iniciado sesión con éxito");
-      setTimeout(() => {
-        navigate('/');
-      }, 1000);
+    setEnviando(true);
+    setMensaje({ tipo: "", texto: "" });
+
+    try {
+      if (esRegistro) {
+        await registrarUsuario(nombre.trim(), email.trim(), password);
+        setEsRegistro(false);
+        setPassword("");
+        setMensaje({
+          tipo: "success",
+          texto: "Usuario registrado correctamente. Ahora inicia sesión.",
+        });
+      } else {
+        await iniciarSesion(email.trim(), password);
+        navigate(destino, { replace: true });
+      }
+    } catch (error) {
+      mostrarError(
+        mensajeError(
+          error,
+          esRegistro ? "No se pudo registrar el usuario" : "No se pudo iniciar sesión"
+        )
+      );
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -62,30 +92,34 @@ function FormLogin() {
   let textoBoton = "Iniciar Sesión";
   let textoEnlace = "Regístrate aqui";
 
-  if (esRegistro === true) {
+  if (esRegistro) {
     titulo = "Crear Cuenta";
     textoBoton = "Registrarse";
     textoEnlace = "Inicia Sesión aqui";
   }
 
   return (
-    <form onSubmit={manejarEnvio} className="FormLogin w-auto p-4 border-0 shadow-sm rounded-3 bg-white">
+    <form
+      onSubmit={manejarEnvio}
+      noValidate
+      className="FormLogin w-auto p-4 border-0 shadow-sm rounded-3 bg-white"
+    >
       <h2 className="mb-4 mt-2 fs-3 text-dark">{titulo}</h2>
 
-      {mensaje !== "" && (
-        <section className="alert alert-info py-2" role="alert">
-          {mensaje}
+      {mensaje.texto !== "" && (
+        <section className={`alert alert-${mensaje.tipo} py-2`} role="alert">
+          {mensaje.texto}
         </section>
       )}
 
-      {esRegistro === true && (
+      {esRegistro && (
         <CampoFormulario
           name="nombre"
           label="Nombre"
           varianteLabel="form-label text-start d-block fw-semibold"
           placeholder="Ingresa tu nombre completo"
           value={nombre}
-          onChange={guardarNombre}
+          onChange={(e) => setNombre(e.target.value)}
           required
         />
       )}
@@ -97,25 +131,26 @@ function FormLogin() {
         varianteLabel="form-label text-start d-block fw-semibold"
         placeholder="ejemplo@correo.com"
         value={email}
-        onChange={guardarEmail}
+        onChange={(e) => setEmail(e.target.value)}
         required
       />
 
       <CampoFormulario
-        campoFormulario="mb-5"
+        className="mb-5"
         name="password"
         type="password"
         label="Contraseña"
         varianteLabel="form-label text-start d-block fw-semibold"
         placeholder="Ingresa tu contraseña"
         value={password}
-        onChange={guardarPassword}
+        onChange={(e) => setPassword(e.target.value)}
         required
       />
 
       <section className="d-grid gap-2 mb-3 mt-4">
         <Boton
-          texto={textoBoton}
+          texto={enviando ? "Procesando..." : textoBoton}
+          disabled={enviando}
         />
       </section>
 
@@ -125,6 +160,7 @@ function FormLogin() {
           type="button"
           variante="link text-decoration-none p-0"
           onClick={cambiarModo}
+          disabled={enviando}
         />
       </section>
     </form>

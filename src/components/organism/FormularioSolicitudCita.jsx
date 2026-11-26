@@ -3,11 +3,11 @@ import CampoFormulario from "../molecules/CampoFormulario";
 import Label from "../atoms/Label";
 import Boton from "../atoms/Boton";
 
-function FormularioSolicitudCita({ servicio, onCancelar, onEnviar }) {
+function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciales }) {
   const [formulario, setFormulario] = useState({
-    nombre: "",
+    nombre: datosIniciales?.nombre || "",
     apellidos: "",
-    correo: "",
+    correo: datosIniciales?.correo || "",
     mascota: "",
     especie: "Perro",
     fecha: "",
@@ -47,6 +47,7 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar }) {
         typeof servicio === "string"
           ? servicio
           : servicio?.nombre || "Consulta veterinaria",
+      veterinario: "Por asignar",
       estado: "Pendiente",
     };
 

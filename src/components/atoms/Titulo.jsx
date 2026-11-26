@@ -1,5 +1,3 @@
-import React from 'react';
-
 function Titulo(props) {
   const Etiqueta = `h${props.nivel || 1}`;
   

@@ -1,10 +1,21 @@
 import Icono from '../atoms/Icono';
+import { useAuth } from '../../hooks/useAuth';
 
 function Navbar(props) {
+  const { usuario, estaAutenticado, esAdmin, cerrarSesion } = useAuth();
+
   function ir(evento, ruta) {
     evento.preventDefault();
     if (props.onNavegar) {
       props.onNavegar(ruta);
+    }
+  }
+
+  function salir(evento) {
+    evento.preventDefault();
+    cerrarSesion();
+    if (props.onNavegar) {
+      props.onNavegar('/');
     }
   }
 
@@ -42,11 +53,13 @@ function Navbar(props) {
                 Citas
               </a>
               <ul className="dropdown-menu">
-                <li>
-                  <a className="dropdown-item" href="/miscitas" onClick={(e) => ir(e, '/miscitas')}>
-                    Mis citas
-                  </a>
-                </li>
+                {estaAutenticado && (
+                  <li>
+                    <a className="dropdown-item" href="/miscitas" onClick={(e) => ir(e, '/miscitas')}>
+                      Mis citas
+                    </a>
+                  </li>
+                )}
                 <li>
                   <a className="dropdown-item" href="/solicitar-cita" onClick={(e) => ir(e, '/solicitar-cita')}>
                     Solicitar Cita
@@ -54,13 +67,44 @@ function Navbar(props) {
                 </li>
               </ul>
             </li>
+            {esAdmin && (
+              <li className="nav-item">
+                <a className="nav-link" href="/admin/usuarios" onClick={(e) => ir(e, '/admin/usuarios')}>
+                  Administrar usuarios
+                </a>
+              </li>
+            )}
           </ul>
 
           <div className="d-flex align-items-center">
-            <a href="/login" onClick={(e) => ir(e, '/login')} className=" text-decoration-none d-flex align-items-center gap-2 text-dark px-0 custom-login-link">
-              <Icono tamano={22} color="#858383" />
-              <span className="fw-medium">Iniciar Sesión</span>
-            </a>
+            {estaAutenticado ? (
+              <div className="dropdown">
+                <a href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
+                  className="text-decoration-none d-flex align-items-center gap-2 text-dark px-0 dropdown-toggle custom-login-link">
+                  <Icono tamano={22} color="#858383" />
+                  <span className="fw-medium">{usuario.nombre}</span>
+                  <span className="badge text-bg-secondary">{usuario.rol}</span>
+                </a>
+                <ul className="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <a className="dropdown-item" href="/perfil" onClick={(e) => ir(e, '/perfil')}>
+                      Mi perfil
+                    </a>
+                  </li>
+                  <li><hr className="dropdown-divider" /></li>
+                  <li>
+                    <a className="dropdown-item" href="/" onClick={salir}>
+                      Cerrar sesión
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <a href="/login" onClick={(e) => ir(e, '/login')} className=" text-decoration-none d-flex align-items-center gap-2 text-dark px-0 custom-login-link">
+                <Icono tamano={22} color="#858383" />
+                <span className="fw-medium">Iniciar Sesión</span>
+              </a>
+            )}
           </div>
         </div>
       </div>
