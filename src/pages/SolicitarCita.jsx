@@ -6,13 +6,15 @@ import PlantillaPublica from "../components/templates/PlantillaPublica";
 import Titulo from "../components/atoms/Titulo";
 import { useTituloPagina } from '../hooks/useTituloPagina';
 
+import { guardarCita as registrarCita } from "../services/citasService";
+
 function SolicitarCita() {
   const [servicioSeleccionado, setServicioSeleccionado] = useState(null);
 
   useTituloPagina('Solicitar Cita')
 
-  const guardarCita = (nuevaCita) => {
-    console.log("Solicitud de cita:", nuevaCita);
+  const guardarCita = async (nuevaCita) => {
+    return await registrarCita(nuevaCita);
   };
 
   return (

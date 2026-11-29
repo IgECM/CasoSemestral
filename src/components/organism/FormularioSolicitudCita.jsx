@@ -31,31 +31,41 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
     setError("");
   };
 
-  const enviarFormulario = (e) => {
-    e.preventDefault();
+  const enviarFormulario = async (e) => {
+  e.preventDefault();
 
-    // Evitar fechas pasadas
-    if (formulario.fecha < hoy) {
-      setError("Selecciona una fecha válida.");
-      return;
-    }
+  if (formulario.fecha < hoy) {
+    setError("Selecciona una fecha válida.");
+    return;
+  }
+
+  try {
+    setError("");
 
     const nuevaCita = {
-      id: Date.now(),
       ...formulario,
       servicio:
         typeof servicio === "string"
           ? servicio
           : servicio?.nombre || "Consulta veterinaria",
-      veterinario: "Por asignar",
-      estado: "Pendiente",
     };
 
-    if (onEnviar) {
-      onEnviar(nuevaCita);
-    }
+    // Esperar la respuesta del backend
+    await onEnviar(nuevaCita);
 
-    setCitaEnviada(nuevaCita);
+    // Mostrar éxito solamente si se guardó correctamente
+    setCitaEnviada({
+      ...nuevaCita,
+      veterinario: "Por asignar",
+      estado: "Pendiente"
+    });
+
+    } catch (error) {
+      setError(
+        error.response?.data?.mensaje ||
+        "No fue posible registrar la cita."
+      );
+    }
   };
 
   if (citaEnviada) {
@@ -64,7 +74,7 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         <div className="alert alert-success">
           <h4>¡Solicitud enviada!</h4>
           <p>
-            Tu solicitud de cita quedó registrada en esta sesión.
+            Tu solicitud de cita fue registrada correctamente.
           </p>
         </div>
 
