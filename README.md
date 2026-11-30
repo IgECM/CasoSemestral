@@ -184,3 +184,4 @@ npx vitest run src/components/atoms/Boton.test.jsx
 
 - Documentación del proyecto (Google Drive): https://drive.google.com/drive/folders/14x75GfhqNUxgTjm7UDmeOI_G1RfBf2mU?usp=sharing
 - Repositorio del backend: https://github.com/IgECM/CasoSemestralBackend.git
+- ERS: https://docs.google.com/document/d/12OCBE1gpQaVMiCidzw37-cq91shizh2FBuEiUwtFdJI/edit?usp=sharing
