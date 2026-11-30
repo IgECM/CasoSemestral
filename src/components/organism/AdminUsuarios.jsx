@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import {obtenerUsuarios, actualizarUsuario, eliminarUsuario, desactivarUsuario, activarUsuario
-} from "../../services/usuariosService";
+import {obtenerUsuarios, actualizarUsuario, eliminarUsuario, desactivarUsuario, activarUsuario, crearUsuario} from "../../services/usuariosService";
+import { suscribirCambiosUsuarios } from "../../services/tiempoReal";
 import { useAuth } from "../../hooks/useAuth";
 import { mensajeError } from "../../utils/errores";
 
 const ROLES = ["CLIENTE", "RECEPCIONISTA", "ADMIN"];
+const USUARIO_VACIO = { nombre: "", correo: "", password: "", rol: "CLIENTE" };
 
 function AdminUsuarios() {
   const { usuario: usuarioActual } = useAuth();
@@ -14,15 +15,18 @@ function AdminUsuarios() {
   const [edicion, setEdicion] = useState({ nombre: "", rol: "CLIENTE" });
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+  const [mostrarCrear, setMostrarCrear] = useState(false);
+  const [nuevo, setNuevo] = useState(USUARIO_VACIO);
 
-  const cargarUsuarios = useCallback(async () => {
-    setCargando(true);
+const cargarUsuarios = useCallback(async (silencioso = false) => {
+    if (!silencioso) setCargando(true);
     try {
-      setUsuarios(await obtenerUsuarios());
+      const lista = await obtenerUsuarios();
+      setUsuarios((anterior) => (JSON.stringify(anterior) === JSON.stringify(lista) ? anterior : lista));
     } catch (e) {
-      setError(mensajeError(e, "No se pudieron cargar los usuarios"));
+      if (!silencioso) setError(mensajeError(e, "No se pudieron cargar los usuarios"));
     } finally {
-      setCargando(false);
+      if (!silencioso) setCargando(false);
     }
   }, []);
 
@@ -30,7 +34,12 @@ function AdminUsuarios() {
     cargarUsuarios();
   }, [cargarUsuarios]);
 
-  // Ejecuta una acción contra la API, muestra el resultado y recarga la tabla.
+
+  useEffect(() => {
+    return suscribirCambiosUsuarios(() => cargarUsuarios(true));
+  }, [cargarUsuarios]);
+
+
   async function ejecutar(accion, textoExito, textoError) {
     setMensaje("");
     setError("");
@@ -42,6 +51,32 @@ function AdminUsuarios() {
     } catch (e) {
       setError(mensajeError(e, textoError));
       return false;
+    }
+  }
+
+  async function guardarNuevo(e) {
+    e.preventDefault();
+    setMensaje("");
+    setError("");
+
+    const datos = { ...nuevo, nombre: nuevo.nombre.trim(), correo: nuevo.correo.trim() };
+    if (!datos.nombre || !datos.correo || !datos.password) {
+      setError("Todos los campos son obligatorios");
+      return;
+    }
+    if (datos.password.length < 6) {
+      setError("La contraseña debe tener al menos 6 caracteres");
+      return;
+    }
+
+    const ok = await ejecutar(
+      () => crearUsuario(datos),
+      "Usuario creado correctamente",
+      "No se pudo crear el usuario"
+    );
+    if (ok) {
+      setNuevo(USUARIO_VACIO);
+      setMostrarCrear(false);
     }
   }
 
@@ -92,9 +127,49 @@ function AdminUsuarios() {
       {mensaje !== "" && <div className="alert alert-success" role="status">{mensaje}</div>}
       {error !== "" && <div className="alert alert-danger" role="alert">{error}</div>}
 
+      <div className="mb-4">
+        <button type="button" className="btn btn-primary" onClick={() => setMostrarCrear(!mostrarCrear)}>
+          {mostrarCrear ? "Cancelar" : "Crear usuario"}
+        </button>
+      </div>
+
+      {mostrarCrear && (
+        <form className="card card-body mb-4" onSubmit={guardarNuevo} noValidate>
+          <h3 className="h5 mb-3">Nuevo usuario</h3>
+          <div className="row g-3">
+            <div className="col-md-6">
+              <label htmlFor="nuevo-nombre" className="form-label">Nombre</label>
+              <input id="nuevo-nombre" type="text" className="form-control" value={nuevo.nombre}
+                onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
+            </div>
+            <div className="col-md-6">
+              <label htmlFor="nuevo-correo" className="form-label">Correo</label>
+              <input id="nuevo-correo" type="email" className="form-control" value={nuevo.correo}
+                onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
+            </div>
+            <div className="col-md-6">
+              <label htmlFor="nuevo-password" className="form-label">Contraseña</label>
+              <input id="nuevo-password" type="password" className="form-control" autoComplete="new-password"
+                value={nuevo.password} onChange={(e) => setNuevo({ ...nuevo, password: e.target.value })} />
+              <div className="form-text">Mínimo 6 caracteres.</div>
+            </div>
+            <div className="col-md-6">
+              <label htmlFor="nuevo-rol" className="form-label">Rol</label>
+              <select id="nuevo-rol" className="form-select" value={nuevo.rol}
+                onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })}>
+                {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="mt-3">
+            <button type="submit" className="btn btn-success">Guardar usuario</button>
+          </div>
+        </form>
+      )}
+
       <h3 className="mb-3">Listado de Usuarios</h3>
 
-      {cargando && <p className="text-secondary">Cargando usuarios...</p>}
+      {cargando && <p className="text-secondary">Cargando usuarios</p>}
 
       <section className="table-responsive">
         <table className="table table-bordered table-striped align-middle">

@@ -8,7 +8,13 @@ export async function obtenerUsuarios() {
   return data;
 }
 
-// PUT /usuarios/:id  (nombre, rol y/o activo)
+// POST /usuarios  (crea un usuario; body: nombre, correo, password, rol)
+export async function crearUsuario(datos) {
+  const { data } = await api.post("/usuarios", datos);
+  return data;
+}
+
+// PUT /usuarios/:id  (nombre, rol y activo)
 export async function actualizarUsuario(id, datos) {
   const { data } = await api.put(`/usuarios/${id}`, datos);
   return data;
