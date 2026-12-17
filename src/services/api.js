@@ -3,7 +3,7 @@ import { leerSesion, borrarSesion } from "../utils/sesion";
 
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://54.145.106.108:3000/api/v1",
+  baseURL: import.meta.env.VITE_API_URL || "http://54.144.155.111:3000/api/v1",
   timeout: 10000,
 });
 

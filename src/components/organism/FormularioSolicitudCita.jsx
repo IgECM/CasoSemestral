@@ -1,9 +1,17 @@
+
 import { useState } from "react";
+
 import CampoFormulario from "../molecules/CampoFormulario";
 import Label from "../atoms/Label";
 import Boton from "../atoms/Boton";
 
-function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciales }) {
+function FormularioSolicitudCita({
+  servicio,
+  onCancelar,
+  onEnviar,
+  datosIniciales
+}) {
+
   const [formulario, setFormulario] = useState({
     nombre: datosIniciales?.nombre || "",
     apellidos: "",
@@ -17,9 +25,11 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
 
   const [error, setError] = useState("");
   const [citaEnviada, setCitaEnviada] = useState(null);
+  const [enviando, setEnviando] = useState(false);
 
   const hoy = new Date().toLocaleDateString("en-CA");
 
+  // Actualizar campos del formulario
   const actualizarCampo = (e) => {
     const { name, value } = e.target;
 
@@ -31,40 +41,61 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
     setError("");
   };
 
-  const enviarFormulario = (e) => {
+  // Enviar solicitud al backend
+  const enviarFormulario = async (e) => {
     e.preventDefault();
 
-    // Evitar fechas pasadas
     if (formulario.fecha < hoy) {
       setError("Selecciona una fecha válida.");
       return;
     }
 
-    const nuevaCita = {
-      id: Date.now(),
-      ...formulario,
-      servicio:
-        typeof servicio === "string"
-          ? servicio
-          : servicio?.nombre || "Consulta veterinaria",
-      veterinario: "Por asignar",
-      estado: "Pendiente",
-    };
+    try {
+      setEnviando(true);
+      setError("");
 
-    if (onEnviar) {
-      onEnviar(nuevaCita);
+      const nuevaCita = {
+        ...formulario,
+        servicio:
+          typeof servicio === "string"
+            ? servicio
+            : servicio?.nombre || "Consulta veterinaria",
+      };
+
+      // Esperar la respuesta del backend
+      const respuesta = await onEnviar(nuevaCita);
+
+      // Mostrar confirmación solamente si se guardó
+      setCitaEnviada({
+        ...nuevaCita,
+        ...(respuesta || {}),
+        servicio: nuevaCita.servicio,
+        estado: respuesta?.estado || "Pendiente",
+      });
+
+    } catch (error) {
+      console.error("Error al registrar cita:", error);
+
+      setError(
+        error.response?.data?.mensaje ||
+        "No fue posible registrar la cita. Intenta nuevamente."
+      );
+
+    } finally {
+      setEnviando(false);
     }
-
-    setCitaEnviada(nuevaCita);
   };
 
+  // Mostrar confirmación
   if (citaEnviada) {
     return (
       <div className="card shadow-sm p-4">
+
         <div className="alert alert-success">
           <h4>¡Solicitud enviada!</h4>
+
           <p>
-            Tu solicitud de cita quedó registrada en esta sesión.
+            Tu solicitud de cita fue registrada correctamente.
           </p>
         </div>
 
@@ -73,15 +104,19 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         <p>
           <strong>Servicio:</strong> {citaEnviada.servicio}
         </p>
+
         <p>
           <strong>Mascota:</strong> {citaEnviada.mascota}
         </p>
+
         <p>
           <strong>Fecha:</strong> {citaEnviada.fecha}
         </p>
+
         <p>
           <strong>Hora:</strong> {citaEnviada.hora}
         </p>
+
         <p>
           <strong>Estado:</strong> {citaEnviada.estado}
         </p>
@@ -91,8 +126,9 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
           className="btn btn-primary"
           onClick={onCancelar}
         >
-          Volver al servicio
+          Volver a servicios
         </button>
+
       </div>
     );
   }
@@ -102,6 +138,7 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
       className="card shadow-sm p-4"
       onSubmit={enviarFormulario}
     >
+
       <h3 className="mb-3">Solicitar una cita</h3>
 
       <p className="text-muted mb-3">
@@ -118,6 +155,7 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
       )}
 
       <div className="row g-3">
+
         <div className="col-12 col-md-6">
           <CampoFormulario
             name="nombre"
@@ -168,7 +206,12 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         </div>
 
         <div className="col-12 col-md-4">
-          <Label htmlFor="especie" varianteLabel="form-label text-start d-block fw-semibold" texto="Especie" />
+          <Label
+            htmlFor="especie"
+            varianteLabel="form-label text-start d-block fw-semibold"
+            texto="Especie"
+          />
+
           <select
             id="especie"
             name="especie"
@@ -184,7 +227,12 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         </div>
 
         <div className="col-12 col-md-6">
-          <Label htmlFor="fecha" varianteLabel="form-label text-start d-block fw-semibold" texto="Fecha de la cita"/>
+          <Label
+            htmlFor="fecha"
+            varianteLabel="form-label text-start d-block fw-semibold"
+            texto="Fecha de la cita"
+          />
+
           <input
             id="fecha"
             name="fecha"
@@ -198,7 +246,12 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         </div>
 
         <div className="col-12 col-md-6 my-3">
-          <Label htmlFor="hora" varianteLabel="form-label text-start d-block fw-semibold" texto="Ingresa la hora preferida"/>
+          <Label
+            htmlFor="hora"
+            varianteLabel="form-label text-start d-block fw-semibold"
+            texto="Ingresa la hora preferida"
+          />
+
           <select
             id="hora"
             name="hora"
@@ -219,7 +272,12 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         </div>
 
         <div className="col-12">
-          <Label htmlFor="motivo" varianteLabel="form-label text-start d-block fw-semibold" texto="Ingresa el motivo de la consulta"/>
+          <Label
+            htmlFor="motivo"
+            varianteLabel="form-label text-start d-block fw-semibold"
+            texto="Ingresa el motivo de la consulta"
+          />
+
           <textarea
             id="motivo"
             name="motivo"
@@ -233,7 +291,14 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
         </div>
 
         <div className="col-12 d-flex flex-wrap gap-2">
-          <Boton texto="Enviar Solicitud"/>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={enviando}
+          >
+            {enviando ? "Enviando..." : "Enviar Solicitud"}
+          </button>
 
           <Boton
             type="button"
@@ -241,7 +306,9 @@ function FormularioSolicitudCita({ servicio, onCancelar, onEnviar, datosIniciale
             texto="Cancelar"
             onClick={onCancelar}
           />
+
         </div>
+
       </div>
     </form>
   );
